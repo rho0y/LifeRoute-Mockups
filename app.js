@@ -21,6 +21,11 @@ const iconPaths = {
   laboratory: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8M10 12h4"/>',
   hemocomponents: '<path d="M12 22a7 7 0 0 0 7-7c0-4-7-13-7-13S5 11 5 15a7 7 0 0 0 7 7Z"/><path d="M9 16a3 3 0 0 0 3 3"/>',
   logistics: '<path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="17.5" cy="19" r="1.5"/><path d="M8.5 10v5m-2.5-2.5h5"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  shieldCheck: '<path d="M12 3 5 6v6c0 4.5 3 8.4 7 9.6 4-1.2 7-5.1 7-9.6V6l-7-3Z"/><path d="m9.2 12 2 2 3.8-4"/>',
+  pencil: '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/><path d="M15 5l4 4"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
 };
 
 const icon = (name, className = "") =>
@@ -60,8 +65,14 @@ const transfers = [
   { id: "TR-201", blood: "B+", units: 3, component: "Glóbulos rojos", origin: "vozandes", destination: "cruz-roja", state: "Entregado", stateClass: "complete", eta: "Completado", distance: "5.1 km", driver: "Unidad logística 03", urgency: "normal" },
 ];
 
+const securityQuestions = [
+  "1. ¿Cuál es tu libro favorito?",
+  "2. ¿Cuál es tu comida favorita?",
+  "3. ¿Cuál es tu película favorita?",
+];
+
 const app = document.querySelector("#app-main");
-let currentView = "home";
+let currentView = "login";
 let homeCategory = "Hospitales";
 let inventorySearch = "";
 let inventoryFilter = "all";
@@ -79,8 +90,14 @@ function showToast(message) {
   toastTimeout = setTimeout(() => toast.classList.remove("show"), 2600);
 }
 
+function isAuthView() {
+  return currentView === "login" || currentView === "recovery" || currentView === "reset";
+}
+
 function setNavigation() {
-  document.querySelector(".app-shell").classList.toggle("home-mode", currentView === "home");
+  const shell = document.querySelector(".app-shell");
+  shell.classList.toggle("home-mode", currentView === "home");
+  shell.classList.toggle("auth-mode", isAuthView());
   document.querySelectorAll(".nav-link").forEach((button) => {
     button.classList.toggle("active", button.dataset.view === currentView);
   });
@@ -88,11 +105,287 @@ function setNavigation() {
 
 function renderPage() {
   setNavigation();
-  if (currentView === "home") renderHome();
+  if (currentView === "login") renderLogin();
+  else if (currentView === "recovery") renderRecovery();
+  else if (currentView === "reset") renderResetPassword();
+  else if (currentView === "home") renderHome();
   else if (currentView === "agenda") renderAgenda();
   else if (currentView === "transfers") renderTransfers();
   else renderInventory();
   bindCommonActions();
+}
+
+function authVenaTechMarkup(extraClass = "") {
+  return `
+    <div class="venatech-brand ${extraClass}">
+      <svg class="venatech-mark" viewBox="0 0 36 32" fill="none" aria-hidden="true">
+        <path d="M3 4h6.8l8.2 18.6L26.2 4H33L20.8 29h-5.6L3 4Z" fill="#0d234d"/>
+        <path d="M11.2 4h5.4l4.1 9.6-2.7 5.8L11.2 4Z" fill="#7c0b24"/>
+      </svg>
+      <span>VenaTech</span>
+    </div>`;
+}
+
+function authLifeRouteBrand() {
+  return `
+    <div class="auth-brand">
+      <img src="assets/liferoute-logo.png" alt="Logo LifeRoute" />
+      <span class="auth-brand-name"><strong>Life</strong><span>Route</span></span>
+    </div>`;
+}
+
+function authRightPanel() {
+  return `
+    <div class="auth-right">
+      <svg class="auth-network-svg" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="lr-bg-glow" cx="72%" cy="48%" r="58%">
+            <stop offset="0%" stop-color="#19448e" stop-opacity="0.72"/>
+            <stop offset="55%" stop-color="#0a204d" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="#061433" stop-opacity="1"/>
+          </radialGradient>
+          <radialGradient id="lr-magenta" cx="62%" cy="55%" r="42%">
+            <stop offset="0%" stop-color="#7c1d6f" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#081a40" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="lr-drop" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#ff5a6e"/>
+            <stop offset="50%" stop-color="#c81632"/>
+            <stop offset="100%" stop-color="#690617"/>
+          </radialGradient>
+          <filter id="lr-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <rect width="900" height="900" fill="url(#lr-bg-glow)"/>
+        <rect width="900" height="900" fill="url(#lr-magenta)"/>
+        <g stroke="#4f83d6" stroke-opacity="0.14" stroke-width="1.4" fill="none">
+          <path d="M180 -40 420 940M310 -40 560 940M460 -40 710 940M610 -40 860 940M760 -40 960 760"/>
+          <path d="M120 140 940 -20M140 280 940 120M160 420 940 260M180 560 940 400M200 700 940 540M220 840 940 680"/>
+          <path d="M245 -40 490 940M535 -40 785 940M260 210 920 80M290 490 920 350M330 770 920 630" stroke-opacity="0.08"/>
+        </g>
+        <g stroke="#7bb6ff" stroke-opacity="0.45" stroke-width="1.6" fill="none" filter="url(#lr-glow)">
+          <path d="M720 85 520 340 755 460 885 320 720 85Z"/>
+          <path d="M720 85 885 320 880 710 615 715 755 460"/>
+          <path d="M520 340 615 715 440 595 520 340"/>
+          <path d="M520 340 380 410 440 595"/>
+          <path d="M615 715 700 900M755 460 930 560M720 85 560 215"/>
+        </g>
+        <g stroke="#56d7ff" stroke-linecap="round" stroke-width="2.4" opacity="0.72">
+          <path d="M615 330v20M624 322v36M633 310v60M642 325v30M651 302v76M660 318v44M669 294v92M678 315v50M687 306v68M696 322v36M705 314v52M714 328v24M723 318v44M732 329v22"/>
+          <path d="M685 706v18M694 694v42M703 680v70M712 698v34M721 670v90M730 692v46M739 662v106M748 686v58M757 678v74M766 696v38M775 688v54M784 700v30M793 692v46M802 706v18"/>
+          <path d="M800 452v16M809 440v40M818 430v60M827 444v32M836 426v68M845 442v36M854 434v52M863 448v24M872 440v40"/>
+        </g>
+        <g filter="url(#lr-glow)">
+          <path d="M755 408c0 0 28 38 28 58a28 28 0 1 1-56 0c0-20 28-58 28-58Z" fill="url(#lr-drop)"/>
+          <path d="M720 55c0 0 14 19 14 29a14 14 0 1 1-28 0c0-10 14-29 14-29Z" fill="url(#lr-drop)"/>
+          <path d="M852 178c0 0 16 21 16 32a16 16 0 1 1-32 0c0-11 16-32 16-32Z" fill="url(#lr-drop)"/>
+          <path d="M482 478c0 0 15 20 15 31a15 15 0 1 1-30 0c0-11 15-31 15-31Z" fill="url(#lr-drop)"/>
+        </g>
+        <g filter="url(#lr-glow)">
+          <circle cx="776" cy="220" r="28" fill="#ffffff" stroke="#85c4ff" stroke-width="3"/>
+          <text x="776" y="229" text-anchor="middle" fill="#7c0b24" font-family="Manrope, sans-serif" font-weight="800" font-size="24">R</text>
+          <circle cx="885" cy="340" r="26" fill="#ffffff" stroke="#85c4ff" stroke-width="3"/>
+          <text x="885" y="349" text-anchor="middle" fill="#7c0b24" font-family="Manrope, sans-serif" font-weight="800" font-size="22">R</text>
+          <circle cx="615" cy="715" r="28" fill="#ffffff" stroke="#85c4ff" stroke-width="3"/>
+          <text x="615" y="724" text-anchor="middle" fill="#7c0b24" font-family="Manrope, sans-serif" font-weight="800" font-size="24">R</text>
+          <circle cx="880" cy="710" r="26" fill="#ffffff" stroke="#85c4ff" stroke-width="3"/>
+          <text x="880" y="719" text-anchor="middle" fill="#7c0b24" font-family="Manrope, sans-serif" font-weight="800" font-size="22">R</text>
+          <circle cx="520" cy="340" r="6" fill="#88d4ff"/>
+          <circle cx="440" cy="595" r="7" fill="#c792ff"/>
+          <circle cx="560" cy="215" r="6" fill="#88d4ff"/>
+        </g>
+      </svg>
+
+      <div class="auth-hero-copy">
+        <p class="auth-kicker">Cada gota cuenta, cada minuto importa</p>
+        <h2>Red Hospitalaria<br />de Vida</h2>
+        <p class="auth-description">
+          Visibilidad unificada de hemocomponentes,<br />
+          predicción inteligente de demanda y<br />
+          logística optimizada
+        </p>
+      </div>
+
+      <div class="kora-badge">
+        <span class="kora-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <path d="M14 3 23 7v6.8c0 5.4-3.8 9.9-9 11.2-5.2-1.3-9-5.8-9-11.2V7l9-4Z" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.6"/>
+            <path d="M14 9.5c0 0 4 4.8 4 7.4a4 4 0 1 1-8 0c0-2.6 4-7.4 4-7.4Z" fill="#ffffff"/>
+          </svg>
+        </span>
+        <span class="kora-copy">
+          <small>Potenciado por</small>
+          <strong>Kora AI</strong>
+        </span>
+      </div>
+    </div>`;
+}
+
+function renderLogin() {
+  app.innerHTML = `
+    <section class="auth-split" aria-label="Acceso al Sistema LifeRoute">
+      <div class="auth-left">
+        ${authVenaTechMarkup("venatech-corner")}
+        <div class="auth-box">
+          ${authLifeRouteBrand()}
+          <h1>Acceso al Sistema</h1>
+          <p class="auth-subtitle">Exclusivo para personal autorizado y coordinadores de la red</p>
+          <form class="auth-form" id="login-form">
+            <label class="auth-field">
+              ${icon("mail")}
+              <input type="email" name="email" placeholder="Correo" required autocomplete="email" />
+            </label>
+            <label class="auth-field">
+              ${icon("lock")}
+              <input type="password" name="password" placeholder="Contraseña" required autocomplete="current-password" />
+            </label>
+            <button class="auth-submit" type="submit">Iniciar sesión</button>
+            <button class="auth-link" type="button" id="go-recovery">¿Olvidaste tu contraseña?</button>
+          </form>
+        </div>
+      </div>
+      ${authRightPanel()}
+    </section>`;
+
+  app.querySelector("#login-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    currentView = "inventory";
+    renderPage();
+    showToast("Bienvenido al sistema LifeRoute.");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  app.querySelector("#go-recovery").addEventListener("click", () => {
+    currentView = "recovery";
+    renderPage();
+  });
+}
+
+function renderRecovery() {
+  app.innerHTML = `
+    <section class="auth-split" aria-label="Recuperar Contraseña">
+      <div class="auth-left">
+        ${authVenaTechMarkup("venatech-corner")}
+        <div class="auth-box">
+          ${authLifeRouteBrand()}
+          <h1>Recuperar Contraseña</h1>
+          <p class="auth-subtitle">Completa tus datos y responde a tu pregunta de seguridad para restablecer tu acceso.</p>
+          <form class="auth-form" id="recovery-form">
+            <label class="auth-field">
+              ${icon("mail")}
+              <input type="email" name="email" placeholder="Correo" required autocomplete="email" />
+            </label>
+            <label class="auth-field auth-select-field">
+              ${icon("shieldCheck")}
+              <select name="question" required aria-label="Pregunta de Seguridad">
+                <option value="" disabled selected>Pregunta de Seguridad</option>
+                ${securityQuestions.map((question) => `<option value="${escapeHtml(question)}">${escapeHtml(question)}</option>`).join("")}
+              </select>
+              <span class="auth-select-arrow">${icon("chevron")}</span>
+            </label>
+            <label class="auth-field">
+              ${icon("pencil")}
+              <input type="text" name="answer" placeholder="Respuesta" required autocomplete="off" />
+            </label>
+            <button class="auth-submit" type="submit">Verificar respuesta</button>
+            <button class="auth-link" type="button" id="back-to-login">Volver al inicio de sesión</button>
+          </form>
+        </div>
+      </div>
+      ${authRightPanel()}
+    </section>`;
+
+  app.querySelector("#recovery-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    if (!values.question) {
+      showToast("Selecciona una pregunta de seguridad.");
+      return;
+    }
+    if (!values.answer.trim()) {
+      showToast("Ingresa la respuesta a tu pregunta de seguridad.");
+      return;
+    }
+    currentView = "reset";
+    renderPage();
+    showToast("Respuesta verificada correctamente.");
+  });
+
+  app.querySelector("#back-to-login").addEventListener("click", () => {
+    currentView = "login";
+    renderPage();
+  });
+}
+
+function renderResetPassword() {
+  app.innerHTML = `
+    <section class="auth-simple" aria-label="Restablecer Contraseña">
+      <div class="reset-card">
+        ${authVenaTechMarkup("venatech-centered")}
+        ${authLifeRouteBrand()}
+        <h1>Restablecer Contraseña</h1>
+        <p class="auth-subtitle reset-subtitle">
+          Ingresa tu nueva contraseña para recuperar el acceso.<br />
+          No puedes usar contraseñas anteriores por seguridad.
+        </p>
+        <form class="auth-form" id="reset-form">
+          <label class="auth-field">
+            ${icon("lock")}
+            <input type="password" name="newPassword" placeholder="Nueva Contraseña" required autocomplete="new-password" />
+          </label>
+          <label class="auth-field">
+            ${icon("lock")}
+            <input type="password" name="confirmPassword" placeholder="Confirmar Contraseña" required autocomplete="new-password" />
+          </label>
+          <p class="password-rules">
+            <span class="rule-check">${icon("check")}</span>
+            <span>Mínimo 8 caracteres · Letras y números · Un carácter especial</span>
+          </p>
+          <button class="auth-submit" type="submit">Establecer contraseña</button>
+          <button class="auth-link" type="button" id="reset-back-login">Volver al inicio de sesión</button>
+        </form>
+      </div>
+
+      <footer class="reset-footer">
+        <div class="reset-kora">
+          <span>Potenciado por</span>
+          <svg class="reset-kora-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <path d="M14 3 23 7v6.8c0 5.4-3.8 9.9-9 11.2-5.2-1.3-9-5.8-9-11.2V7l9-4Z" fill="#5e6b7c"/>
+            <path d="M14 9.5c0 0 3.8 4.6 3.8 7.1a3.8 3.8 0 1 1-7.6 0c0-2.5 3.8-7.1 3.8-7.1Z" fill="#ffffff"/>
+          </svg>
+          <strong>Kora AI</strong>
+        </div>
+        <small>Red Hospitalaria de Vida</small>
+      </footer>
+    </section>`;
+
+  app.querySelector("#reset-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const { newPassword, confirmPassword } = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const strongPattern = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+
+    if (!strongPattern.test(newPassword)) {
+      showToast("Usa mínimo 8 caracteres, letras, números y un carácter especial.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showToast("Las contraseñas no coinciden.");
+      return;
+    }
+    currentView = "login";
+    renderPage();
+    showToast("Contraseña actualizada correctamente. Inicia sesión.");
+  });
+
+  app.querySelector("#reset-back-login").addEventListener("click", () => {
+    currentView = "login";
+    renderPage();
+  });
 }
 
 function renderHome() {
@@ -397,6 +690,7 @@ function renderMapMarkers(active) {
       <text x="${hospital.x + 17}" y="${hospital.y + 3}">${hospital.name}</text>
     </g>`;
   }).join("");
+  if (!active) return;
   const origin = hospitals.find((hospital) => hospital.id === active.origin);
   const end = hospitals.find((hospital) => hospital.id === active.destination);
   const dx = end.x - origin.x;
@@ -416,9 +710,17 @@ function bindCommonActions() {
 }
 
 function handleAction(action) {
+  if (action === "add-unit") {
+    showActionDialog("unit");
+    return;
+  }
+  if (action === "new-transfer") {
+    showActionDialog("transfer");
+    return;
+  }
+
   const messages = {
     export: "Preparando la exportación del inventario…",
-    "add-unit": "Formulario de registro de unidades listo para integrar.",
     expiry: "Mostrando las alertas de caducidad prioritarias.",
     distribution: "Resumen de distribución de hemocomponentes.",
     "agenda-export": "Abriendo la vista de calendario.",
@@ -426,7 +728,6 @@ function handleAction(action) {
     "appointment-details": "Abriendo los detalles de la actividad.",
     "appointment-confirm": "Actividad confirmada en la agenda.",
     "share-route": "Enlace de la vista de traslados listo para compartir.",
-    "new-transfer": "Formulario de solicitud de traslado listo para integrar.",
     "review-transfers": "Mostrando las solicitudes que requieren coordinación.",
     "route-details": "Recorrido optimizado para el traslado seleccionado.",
     "route-track": "Seguimiento del traslado seleccionado activado.",
@@ -439,6 +740,149 @@ function handleAction(action) {
     return;
   }
   showToast(messages[action] || "Acción disponible en el siguiente paso del prototipo.");
+}
+
+function showActionDialog(type) {
+  const isUnit = type === "unit";
+  const locations = [...new Set(bloodInventory.map((item) => item.location))];
+  const currentDate = new Date();
+  const minimumExpiry = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+  const dialog = document.createElement("dialog");
+  dialog.className = "action-dialog";
+  dialog.setAttribute("aria-labelledby", "action-dialog-title");
+  dialog.innerHTML = `
+    <div class="dialog-heading">
+      <div>
+        <p class="eyebrow">${isUnit ? "Gestión de inventario" : "Logística interhospitalaria"}</p>
+        <h2 id="action-dialog-title">${isUnit ? "Registrar unidades" : "Solicitar traslado"}</h2>
+        <p>${isUnit ? "Añade hemocomponentes disponibles a la red." : "Indica el componente requerido y las instituciones involucradas."}</p>
+      </div>
+      <button class="dialog-close" type="button" aria-label="Cerrar ventana">×</button>
+    </div>
+    <form class="action-form">
+      ${isUnit ? `
+        <label class="form-field">Tipo sanguíneo
+          <select name="group" required>
+            ${["O+", "O−", "A+", "A−", "B+", "B−", "AB+", "AB−"].map((group) => `<option>${group}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Hemocomponente
+          <select name="component" required>
+            ${["Glóbulos rojos", "Plaquetas", "Plasma fresco", "Crioprecipitado"].map((component) => `<option>${component}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Unidades
+          <input name="units" type="number" min="1" step="1" placeholder="Ej. 12" required />
+        </label>
+        <label class="form-field">Fecha de caducidad
+          <input name="expiry" type="date" min="${minimumExpiry}" required />
+        </label>
+        <label class="form-field form-field-wide">Institución
+          <select name="location" required>
+            ${locations.map((location) => `<option>${escapeHtml(location)}</option>`).join("")}
+          </select>
+        </label>
+      ` : `
+        <label class="form-field">Institución de origen
+          <select name="origin" required>
+            ${hospitals.map((hospital) => `<option value="${hospital.id}">${escapeHtml(hospital.name)}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Institución de destino
+          <select name="destination" required>
+            ${hospitals.map((hospital, index) => `<option value="${hospital.id}" ${index === 1 ? "selected" : ""}>${escapeHtml(hospital.name)}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Tipo sanguíneo
+          <select name="blood" required>
+            ${["O+", "O−", "A+", "A−", "B+", "B−", "AB+", "AB−"].map((group) => `<option>${group}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Hemocomponente
+          <select name="component" required>
+            ${["Glóbulos rojos", "Plaquetas", "Plasma fresco", "Crioprecipitado"].map((component) => `<option>${component}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Unidades solicitadas
+          <input name="units" type="number" min="1" step="1" placeholder="Ej. 4" required />
+        </label>
+        <label class="form-field">Prioridad
+          <select name="urgency" required>
+            <option value="normal">Estándar</option>
+            <option value="urgente">Urgente</option>
+          </select>
+        </label>
+      `}
+      <div class="dialog-actions">
+        <button class="button" type="button" data-dialog-cancel>Cancelar</button>
+        <button class="button button-primary" type="submit">${isUnit ? "Registrar unidades" : "Enviar solicitud"}</button>
+      </div>
+    </form>`;
+
+  document.body.append(dialog);
+  dialog.showModal();
+  dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
+  dialog.querySelector("[data-dialog-cancel]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", () => dialog.remove());
+  dialog.querySelector(".action-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+
+    if (isUnit) {
+      const units = Number(values.units);
+      const expiryDate = new Date(`${values.expiry}T00:00:00`);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const daysUntilExpiry = Math.ceil((expiryDate - today) / 86400000);
+      const level = units < 10 ? "critical" : daysUntilExpiry <= 5 ? "warning" : "good";
+      const [year, month, day] = values.expiry.split("-");
+      const monthNames = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      bloodInventory.unshift({
+        group: values.group,
+        component: values.component,
+        units,
+        expiry: `${day} ${monthNames[Number(month) - 1]} ${year}`,
+        location: values.location,
+        status: level === "critical" ? "Stock bajo" : level === "warning" ? "Por vencer" : "Disponible",
+        level,
+      });
+      inventorySearch = "";
+      inventoryFilter = "all";
+      dialog.close();
+      renderPage();
+      showToast("Unidades registradas en el inventario.");
+      return;
+    }
+
+    if (values.origin === values.destination) {
+      showToast("Selecciona instituciones de origen y destino diferentes.");
+      return;
+    }
+    const nextId = Math.max(...transfers.map((transfer) => Number(transfer.id.slice(3)))) + 1;
+    const units = Number(values.units);
+    transfers.unshift({
+      id: `TR-${nextId}`,
+      blood: values.blood,
+      units,
+      component: values.component,
+      origin: values.origin,
+      destination: values.destination,
+      state: "Por confirmar",
+      stateClass: "",
+      eta: "Por asignar",
+      distance: "Por estimar",
+      driver: "Por asignar",
+      urgency: values.urgency,
+    });
+    activeTransferId = `TR-${nextId}`;
+    if (transferFilter !== "all" && transferFilter !== values.urgency) transferFilter = "all";
+    dialog.close();
+    renderPage();
+    showToast("Solicitud de traslado creada.");
+  });
 }
 
 function escapeHtml(value) {
