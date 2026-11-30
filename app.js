@@ -416,9 +416,17 @@ function bindCommonActions() {
 }
 
 function handleAction(action) {
+  if (action === "add-unit") {
+    showActionDialog("unit");
+    return;
+  }
+  if (action === "new-transfer") {
+    showActionDialog("transfer");
+    return;
+  }
+
   const messages = {
     export: "Preparando la exportación del inventario…",
-    "add-unit": "Formulario de registro de unidades listo para integrar.",
     expiry: "Mostrando las alertas de caducidad prioritarias.",
     distribution: "Resumen de distribución de hemocomponentes.",
     "agenda-export": "Abriendo la vista de calendario.",
@@ -426,7 +434,6 @@ function handleAction(action) {
     "appointment-details": "Abriendo los detalles de la actividad.",
     "appointment-confirm": "Actividad confirmada en la agenda.",
     "share-route": "Enlace de la vista de traslados listo para compartir.",
-    "new-transfer": "Formulario de solicitud de traslado listo para integrar.",
     "review-transfers": "Mostrando las solicitudes que requieren coordinación.",
     "route-details": "Recorrido optimizado para el traslado seleccionado.",
     "route-track": "Seguimiento del traslado seleccionado activado.",
@@ -439,6 +446,149 @@ function handleAction(action) {
     return;
   }
   showToast(messages[action] || "Acción disponible en el siguiente paso del prototipo.");
+}
+
+function showActionDialog(type) {
+  const isUnit = type === "unit";
+  const locations = [...new Set(bloodInventory.map((item) => item.location))];
+  const currentDate = new Date();
+  const minimumExpiry = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+  const dialog = document.createElement("dialog");
+  dialog.className = "action-dialog";
+  dialog.setAttribute("aria-labelledby", "action-dialog-title");
+  dialog.innerHTML = `
+    <div class="dialog-heading">
+      <div>
+        <p class="eyebrow">${isUnit ? "Gestión de inventario" : "Logística interhospitalaria"}</p>
+        <h2 id="action-dialog-title">${isUnit ? "Registrar unidades" : "Solicitar traslado"}</h2>
+        <p>${isUnit ? "Añade hemocomponentes disponibles a la red." : "Indica el componente requerido y las instituciones involucradas."}</p>
+      </div>
+      <button class="dialog-close" type="button" aria-label="Cerrar ventana">×</button>
+    </div>
+    <form class="action-form">
+      ${isUnit ? `
+        <label class="form-field">Tipo sanguíneo
+          <select name="group" required>
+            ${["O+", "O−", "A+", "A−", "B+", "B−", "AB+", "AB−"].map((group) => `<option>${group}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Hemocomponente
+          <select name="component" required>
+            ${["Glóbulos rojos", "Plaquetas", "Plasma fresco", "Crioprecipitado"].map((component) => `<option>${component}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Unidades
+          <input name="units" type="number" min="1" step="1" placeholder="Ej. 12" required />
+        </label>
+        <label class="form-field">Fecha de caducidad
+          <input name="expiry" type="date" min="${minimumExpiry}" required />
+        </label>
+        <label class="form-field form-field-wide">Institución
+          <select name="location" required>
+            ${locations.map((location) => `<option>${escapeHtml(location)}</option>`).join("")}
+          </select>
+        </label>
+      ` : `
+        <label class="form-field">Institución de origen
+          <select name="origin" required>
+            ${hospitals.map((hospital) => `<option value="${hospital.id}">${escapeHtml(hospital.name)}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Institución de destino
+          <select name="destination" required>
+            ${hospitals.map((hospital, index) => `<option value="${hospital.id}" ${index === 1 ? "selected" : ""}>${escapeHtml(hospital.name)}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Tipo sanguíneo
+          <select name="blood" required>
+            ${["O+", "O−", "A+", "A−", "B+", "B−", "AB+", "AB−"].map((group) => `<option>${group}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Hemocomponente
+          <select name="component" required>
+            ${["Glóbulos rojos", "Plaquetas", "Plasma fresco", "Crioprecipitado"].map((component) => `<option>${component}</option>`).join("")}
+          </select>
+        </label>
+        <label class="form-field">Unidades solicitadas
+          <input name="units" type="number" min="1" step="1" placeholder="Ej. 4" required />
+        </label>
+        <label class="form-field">Prioridad
+          <select name="urgency" required>
+            <option value="normal">Estándar</option>
+            <option value="urgente">Urgente</option>
+          </select>
+        </label>
+      `}
+      <div class="dialog-actions">
+        <button class="button" type="button" data-dialog-cancel>Cancelar</button>
+        <button class="button button-primary" type="submit">${isUnit ? "Registrar unidades" : "Enviar solicitud"}</button>
+      </div>
+    </form>`;
+
+  document.body.append(dialog);
+  dialog.showModal();
+  dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
+  dialog.querySelector("[data-dialog-cancel]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", () => dialog.remove());
+  dialog.querySelector(".action-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+
+    if (isUnit) {
+      const units = Number(values.units);
+      const expiryDate = new Date(`${values.expiry}T00:00:00`);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const daysUntilExpiry = Math.ceil((expiryDate - today) / 86400000);
+      const level = units < 10 ? "critical" : daysUntilExpiry <= 5 ? "warning" : "good";
+      const [year, month, day] = values.expiry.split("-");
+      const monthNames = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      bloodInventory.unshift({
+        group: values.group,
+        component: values.component,
+        units,
+        expiry: `${day} ${monthNames[Number(month) - 1]} ${year}`,
+        location: values.location,
+        status: level === "critical" ? "Stock bajo" : level === "warning" ? "Por vencer" : "Disponible",
+        level,
+      });
+      inventorySearch = "";
+      inventoryFilter = "all";
+      dialog.close();
+      renderPage();
+      showToast("Unidades registradas en el inventario.");
+      return;
+    }
+
+    if (values.origin === values.destination) {
+      showToast("Selecciona instituciones de origen y destino diferentes.");
+      return;
+    }
+    const nextId = Math.max(...transfers.map((transfer) => Number(transfer.id.slice(3)))) + 1;
+    const units = Number(values.units);
+    transfers.unshift({
+      id: `TR-${nextId}`,
+      blood: values.blood,
+      units,
+      component: values.component,
+      origin: values.origin,
+      destination: values.destination,
+      state: "Por confirmar",
+      stateClass: "",
+      eta: "Por asignar",
+      distance: "Por estimar",
+      driver: "Por asignar",
+      urgency: values.urgency,
+    });
+    activeTransferId = `TR-${nextId}`;
+    if (transferFilter !== "all" && transferFilter !== values.urgency) transferFilter = "all";
+    dialog.close();
+    renderPage();
+    showToast("Solicitud de traslado creada.");
+  });
 }
 
 function escapeHtml(value) {
