@@ -25,6 +25,7 @@ const iconPaths = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   shieldCheck: '<path d="M12 3 5 6v6c0 4.5 3 8.4 7 9.6 4-1.2 7-5.1 7-9.6V6l-7-3Z"/><path d="m9.2 12 2 2 3.8-4"/>',
   pencil: '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/><path d="M15 5l4 4"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
 };
 
@@ -71,6 +72,26 @@ const securityQuestions = [
   "3. ¿Cuál es tu película favorita?",
 ];
 
+const authInstitutions = [
+  "Banco Central · Quito",
+  "Hospital Carlos Andrade Marín",
+  "Hospital Eugenio Espejo",
+  "Hospital Metropolitano",
+  "Hospital Vozandes",
+  "Cruz Roja · Quito",
+  "Hospital de los Valles",
+];
+
+const authRoles = [
+  "Laboratorista",
+  "Recepcionista / Triaje",
+  "Coordinador Logístico",
+  "Administrador de Banco",
+];
+
+const registeredUsers = [];
+let recoveryEmailTarget = "";
+
 const app = document.querySelector("#app-main");
 let currentView = "login";
 let homeCategory = "Hospitales";
@@ -91,7 +112,7 @@ function showToast(message) {
 }
 
 function isAuthView() {
-  return currentView === "login" || currentView === "recovery" || currentView === "reset";
+  return currentView === "login" || currentView === "register" || currentView === "recovery" || currentView === "reset";
 }
 
 function setNavigation() {
@@ -106,6 +127,7 @@ function setNavigation() {
 function renderPage() {
   setNavigation();
   if (currentView === "login") renderLogin();
+  else if (currentView === "register") renderRegister();
   else if (currentView === "recovery") renderRecovery();
   else if (currentView === "reset") renderResetPassword();
   else if (currentView === "home") renderHome();
@@ -155,10 +177,7 @@ function authRightPanel() {
           </radialGradient>
           <filter id="lr-glow" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="5" result="blur"/>
-            <feMerge>
-              <feMergeNode in="blur"/>
-              <feMergeNode in="SourceGraphic"/>
-            </feMerge>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
           </filter>
         </defs>
         <rect width="900" height="900" fill="url(#lr-bg-glow)"/>
@@ -166,25 +185,21 @@ function authRightPanel() {
         <g stroke="#4f83d6" stroke-opacity="0.14" stroke-width="1.4" fill="none">
           <path d="M180 -40 420 940M310 -40 560 940M460 -40 710 940M610 -40 860 940M760 -40 960 760"/>
           <path d="M120 140 940 -20M140 280 940 120M160 420 940 260M180 560 940 400M200 700 940 540M220 840 940 680"/>
-          <path d="M245 -40 490 940M535 -40 785 940M260 210 920 80M290 490 920 350M330 770 920 630" stroke-opacity="0.08"/>
         </g>
         <g stroke="#7bb6ff" stroke-opacity="0.45" stroke-width="1.6" fill="none" filter="url(#lr-glow)">
           <path d="M720 85 520 340 755 460 885 320 720 85Z"/>
           <path d="M720 85 885 320 880 710 615 715 755 460"/>
           <path d="M520 340 615 715 440 595 520 340"/>
-          <path d="M520 340 380 410 440 595"/>
           <path d="M615 715 700 900M755 460 930 560M720 85 560 215"/>
         </g>
         <g stroke="#56d7ff" stroke-linecap="round" stroke-width="2.4" opacity="0.72">
-          <path d="M615 330v20M624 322v36M633 310v60M642 325v30M651 302v76M660 318v44M669 294v92M678 315v50M687 306v68M696 322v36M705 314v52M714 328v24M723 318v44M732 329v22"/>
-          <path d="M685 706v18M694 694v42M703 680v70M712 698v34M721 670v90M730 692v46M739 662v106M748 686v58M757 678v74M766 696v38M775 688v54M784 700v30M793 692v46M802 706v18"/>
-          <path d="M800 452v16M809 440v40M818 430v60M827 444v32M836 426v68M845 442v36M854 434v52M863 448v24M872 440v40"/>
+          <path d="M615 330v20M624 322v36M633 310v60M642 325v30M651 302v76M660 318v44M669 294v92M678 315v50M687 306v68M696 322v36M705 314v52M714 328v24"/>
+          <path d="M685 706v18M694 694v42M703 680v70M712 698v34M721 670v90M730 692v46M739 662v106M748 686v58M757 678v74M766 696v38M775 688v54M784 700v30"/>
         </g>
         <g filter="url(#lr-glow)">
           <path d="M755 408c0 0 28 38 28 58a28 28 0 1 1-56 0c0-20 28-58 28-58Z" fill="url(#lr-drop)"/>
           <path d="M720 55c0 0 14 19 14 29a14 14 0 1 1-28 0c0-10 14-29 14-29Z" fill="url(#lr-drop)"/>
           <path d="M852 178c0 0 16 21 16 32a16 16 0 1 1-32 0c0-11 16-32 16-32Z" fill="url(#lr-drop)"/>
-          <path d="M482 478c0 0 15 20 15 31a15 15 0 1 1-30 0c0-11 15-31 15-31Z" fill="url(#lr-drop)"/>
         </g>
         <g filter="url(#lr-glow)">
           <circle cx="776" cy="220" r="28" fill="#ffffff" stroke="#85c4ff" stroke-width="3"/>
@@ -195,9 +210,6 @@ function authRightPanel() {
           <text x="615" y="724" text-anchor="middle" fill="#7c0b24" font-family="Manrope, sans-serif" font-weight="800" font-size="24">R</text>
           <circle cx="880" cy="710" r="26" fill="#ffffff" stroke="#85c4ff" stroke-width="3"/>
           <text x="880" y="719" text-anchor="middle" fill="#7c0b24" font-family="Manrope, sans-serif" font-weight="800" font-size="22">R</text>
-          <circle cx="520" cy="340" r="6" fill="#88d4ff"/>
-          <circle cx="440" cy="595" r="7" fill="#c792ff"/>
-          <circle cx="560" cy="215" r="6" fill="#88d4ff"/>
         </g>
       </svg>
 
@@ -236,17 +248,15 @@ function renderLogin() {
           <h1>Acceso al Sistema</h1>
           <p class="auth-subtitle">Exclusivo para personal autorizado y coordinadores de la red</p>
           <form class="auth-form" id="login-form">
-            <label class="auth-field">
-              ${icon("mail")}
-              <input type="email" name="email" placeholder="Correo" required autocomplete="email" />
-            </label>
-            <label class="auth-field">
-              ${icon("lock")}
-              <input type="password" name="password" placeholder="Contraseña" required autocomplete="current-password" />
-            </label>
+            <label class="auth-field">${icon("mail")}<input type="email" name="email" placeholder="Correo" required autocomplete="email" /></label>
+            <label class="auth-field">${icon("lock")}<input type="password" name="password" placeholder="Contraseña" required autocomplete="current-password" /></label>
             <button class="auth-submit" type="submit">Iniciar sesión</button>
             <button class="auth-link" type="button" id="go-recovery">¿Olvidaste tu contraseña?</button>
           </form>
+          <div class="auth-register-row">
+            <span>¿No tienes cuenta?</span>
+            <button class="auth-register-link" type="button" id="go-register">Registrarse</button>
+          </div>
         </div>
       </div>
       ${authRightPanel()}
@@ -254,14 +264,113 @@ function renderLogin() {
 
   app.querySelector("#login-form").addEventListener("submit", (event) => {
     event.preventDefault();
+    const { email, password } = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const user = registeredUsers.find((item) => item.email === email.trim().toLowerCase());
+    if (user && user.password !== password) {
+      showToast("Contraseña incorrecta para este correo.");
+      return;
+    }
     currentView = "inventory";
     renderPage();
     showToast("Bienvenido al sistema LifeRoute.");
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-
   app.querySelector("#go-recovery").addEventListener("click", () => {
     currentView = "recovery";
+    renderPage();
+  });
+  app.querySelector("#go-register").addEventListener("click", () => {
+    currentView = "register";
+    renderPage();
+  });
+}
+
+function renderRegister() {
+  app.innerHTML = `
+    <section class="auth-split" aria-label="Registro de Personal LifeRoute">
+      <div class="auth-left">
+        ${authVenaTechMarkup("venatech-corner")}
+        <div class="auth-box auth-box-wide">
+          ${authLifeRouteBrand()}
+          <h1>Crear Cuenta</h1>
+          <p class="auth-subtitle">Registra tus datos y configura tu pregunta de seguridad para la red hospitalaria</p>
+          <form class="auth-form" id="register-form">
+            <label class="auth-field">${icon("donor")}<input type="text" name="name" placeholder="Nombre completo" required autocomplete="name" /></label>
+            <label class="auth-field">${icon("mail")}<input type="email" name="email" placeholder="Correo" required autocomplete="email" /></label>
+            <div class="auth-row-2">
+              <label class="auth-field auth-select-field">
+                ${icon("hospital")}
+                <select name="institution" required aria-label="Institución">
+                  <option value="" disabled selected>Institución</option>
+                  ${authInstitutions.map((item) => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join("")}
+                </select>
+                <span class="auth-select-arrow">${icon("chevron")}</span>
+              </label>
+              <label class="auth-field auth-select-field">
+                ${icon("briefcase")}
+                <select name="role" required aria-label="Cargo o rol">
+                  <option value="" disabled selected>Cargo / Rol</option>
+                  ${authRoles.map((role) => `<option value="${escapeHtml(role)}">${escapeHtml(role)}</option>`).join("")}
+                </select>
+                <span class="auth-select-arrow">${icon("chevron")}</span>
+              </label>
+            </div>
+            <div class="auth-row-2">
+              <label class="auth-field">${icon("lock")}<input type="password" name="password" placeholder="Contraseña" required autocomplete="new-password" /></label>
+              <label class="auth-field">${icon("lock")}<input type="password" name="confirmPassword" placeholder="Confirmar" required autocomplete="new-password" /></label>
+            </div>
+            <label class="auth-field auth-select-field">
+              ${icon("shieldCheck")}
+              <select name="question" required aria-label="Pregunta de Seguridad">
+                <option value="" disabled selected>Pregunta de Seguridad</option>
+                ${securityQuestions.map((question) => `<option value="${escapeHtml(question)}">${escapeHtml(question)}</option>`).join("")}
+              </select>
+              <span class="auth-select-arrow">${icon("chevron")}</span>
+            </label>
+            <label class="auth-field">${icon("pencil")}<input type="text" name="answer" placeholder="Respuesta de seguridad" required autocomplete="off" /></label>
+            <button class="auth-submit" type="submit">Registrarse</button>
+          </form>
+          <div class="auth-register-row">
+            <span>¿Ya tienes cuenta?</span>
+            <button class="auth-register-link" type="button" id="register-back-login">Iniciar sesión</button>
+          </div>
+        </div>
+      </div>
+      ${authRightPanel()}
+    </section>`;
+
+  app.querySelector("#register-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const strongPattern = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+    if (!strongPattern.test(values.password)) {
+      showToast("Usa mínimo 8 caracteres, letras, números y un carácter especial.");
+      return;
+    }
+    if (values.password !== values.confirmPassword) {
+      showToast("Las contraseñas no coinciden.");
+      return;
+    }
+    const email = values.email.trim().toLowerCase();
+    const record = {
+      name: values.name.trim(),
+      email,
+      institution: values.institution,
+      role: values.role,
+      password: values.password,
+      question: values.question,
+      answer: values.answer.trim().toLowerCase(),
+    };
+    const index = registeredUsers.findIndex((item) => item.email === email);
+    if (index >= 0) registeredUsers[index] = record;
+    else registeredUsers.push(record);
+
+    currentView = "login";
+    renderPage();
+    showToast("Cuenta registrada correctamente. Ya puedes iniciar sesión.");
+  });
+  app.querySelector("#register-back-login").addEventListener("click", () => {
+    currentView = "login";
     renderPage();
   });
 }
@@ -276,10 +385,7 @@ function renderRecovery() {
           <h1>Recuperar Contraseña</h1>
           <p class="auth-subtitle">Completa tus datos y responde a tu pregunta de seguridad para restablecer tu acceso.</p>
           <form class="auth-form" id="recovery-form">
-            <label class="auth-field">
-              ${icon("mail")}
-              <input type="email" name="email" placeholder="Correo" required autocomplete="email" />
-            </label>
+            <label class="auth-field">${icon("mail")}<input type="email" name="email" placeholder="Correo" required autocomplete="email" /></label>
             <label class="auth-field auth-select-field">
               ${icon("shieldCheck")}
               <select name="question" required aria-label="Pregunta de Seguridad">
@@ -288,10 +394,7 @@ function renderRecovery() {
               </select>
               <span class="auth-select-arrow">${icon("chevron")}</span>
             </label>
-            <label class="auth-field">
-              ${icon("pencil")}
-              <input type="text" name="answer" placeholder="Respuesta" required autocomplete="off" />
-            </label>
+            <label class="auth-field">${icon("pencil")}<input type="text" name="answer" placeholder="Respuesta" required autocomplete="off" /></label>
             <button class="auth-submit" type="submit">Verificar respuesta</button>
             <button class="auth-link" type="button" id="back-to-login">Volver al inicio de sesión</button>
           </form>
@@ -303,19 +406,17 @@ function renderRecovery() {
   app.querySelector("#recovery-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-    if (!values.question) {
-      showToast("Selecciona una pregunta de seguridad.");
+    const email = values.email.trim().toLowerCase();
+    const user = registeredUsers.find((item) => item.email === email);
+    if (user && (user.question !== values.question || user.answer !== values.answer.trim().toLowerCase())) {
+      showToast("La pregunta o respuesta de seguridad no coincide.");
       return;
     }
-    if (!values.answer.trim()) {
-      showToast("Ingresa la respuesta a tu pregunta de seguridad.");
-      return;
-    }
+    recoveryEmailTarget = email;
     currentView = "reset";
     renderPage();
     showToast("Respuesta verificada correctamente.");
   });
-
   app.querySelector("#back-to-login").addEventListener("click", () => {
     currentView = "login";
     renderPage();
@@ -334,14 +435,8 @@ function renderResetPassword() {
           No puedes usar contraseñas anteriores por seguridad.
         </p>
         <form class="auth-form" id="reset-form">
-          <label class="auth-field">
-            ${icon("lock")}
-            <input type="password" name="newPassword" placeholder="Nueva Contraseña" required autocomplete="new-password" />
-          </label>
-          <label class="auth-field">
-            ${icon("lock")}
-            <input type="password" name="confirmPassword" placeholder="Confirmar Contraseña" required autocomplete="new-password" />
-          </label>
+          <label class="auth-field">${icon("lock")}<input type="password" name="newPassword" placeholder="Nueva Contraseña" required autocomplete="new-password" /></label>
+          <label class="auth-field">${icon("lock")}<input type="password" name="confirmPassword" placeholder="Confirmar Contraseña" required autocomplete="new-password" /></label>
           <p class="password-rules">
             <span class="rule-check">${icon("check")}</span>
             <span>Mínimo 8 caracteres · Letras y números · Un carácter especial</span>
@@ -350,7 +445,6 @@ function renderResetPassword() {
           <button class="auth-link" type="button" id="reset-back-login">Volver al inicio de sesión</button>
         </form>
       </div>
-
       <footer class="reset-footer">
         <div class="reset-kora">
           <span>Potenciado por</span>
@@ -368,7 +462,6 @@ function renderResetPassword() {
     event.preventDefault();
     const { newPassword, confirmPassword } = Object.fromEntries(new FormData(event.currentTarget).entries());
     const strongPattern = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
-
     if (!strongPattern.test(newPassword)) {
       showToast("Usa mínimo 8 caracteres, letras, números y un carácter especial.");
       return;
@@ -377,11 +470,18 @@ function renderResetPassword() {
       showToast("Las contraseñas no coinciden.");
       return;
     }
+    const user = registeredUsers.find((item) => item.email === recoveryEmailTarget);
+    if (user) {
+      if (user.password === newPassword) {
+        showToast("No puedes usar tu contraseña anterior por seguridad.");
+        return;
+      }
+      user.password = newPassword;
+    }
     currentView = "login";
     renderPage();
     showToast("Contraseña actualizada correctamente. Inicia sesión.");
   });
-
   app.querySelector("#reset-back-login").addEventListener("click", () => {
     currentView = "login";
     renderPage();
@@ -693,6 +793,7 @@ function renderMapMarkers(active) {
   if (!active) return;
   const origin = hospitals.find((hospital) => hospital.id === active.origin);
   const end = hospitals.find((hospital) => hospital.id === active.destination);
+  if (!origin || !end) return;
   const dx = end.x - origin.x;
   const dy = end.y - origin.y;
   const bend = Math.max(-35, Math.min(35, dx * 0.16));
