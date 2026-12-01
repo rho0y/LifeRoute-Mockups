@@ -613,7 +613,7 @@ tbody tr:hover { background: #fafcff; }
   .form-field-wide, .dialog-actions { grid-column: auto; }
 }
 
-/* ================= AUTH FLOW (LOGIN, RECOVERY, RESET) ================= */
+
 .auth-mode .topbar,
 .auth-mode .footer {
   display: none;
@@ -914,7 +914,6 @@ tbody tr:hover { background: #fafcff; }
   letter-spacing: -0.3px;
 }
 
-/* Pantalla simple centrada: Restablecer Contraseña */
 .auth-simple {
   width: 100%;
   min-height: 100vh;
